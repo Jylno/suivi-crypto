@@ -1,0 +1,661 @@
+<title>Maquette Suivi Crypto</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : une colonne téléphone plein écran ; sur grand écran, un cadre d'iPhone et les consignes de test à côté */
+:root {
+  --bg: #080B10;
+  --surface: #0E131A;
+  --card: #151B24;
+  --card-hi: #1C2430;
+  --line: #242D3A;
+  --fg: #E9EEF4;
+  --muted: #8692A3;
+  --faint: #566172;
+  --gain: #3ECF8E;
+  --gain-bg: rgba(62, 207, 142, .13);
+  --loss: #F2726A;
+  --loss-bg: rgba(242, 114, 106, .13);
+  --btc: #F7931A;
+  --eth: #8EA2FF;
+  --sol: #34D6B9;
+  --font-ui: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--eth); outline-offset: 2px; }
+
+.stage { height: 100%; display: flex; justify-content: center; align-items: center; gap: 56px; }
+.device {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.notes { display: none; max-width: 300px; color: var(--muted); line-height: 1.6; }
+.notes h1 { font-size: 22px; color: var(--fg); margin: 0 0 6px; font-weight: 800; letter-spacing: -.01em; }
+.notes p { margin: 0 0 14px; }
+.notes ul { margin: 0 0 18px; padding-left: 18px; display: grid; gap: 8px; }
+.notes strong { color: var(--fg); font-weight: 600; }
+@media (min-width: 820px) {
+  .stage { padding: 24px; }
+  .device {
+    width: 390px;
+    height: min(844px, 100%);
+    border-radius: 46px;
+    border: 1px solid var(--line);
+    box-shadow: 0 0 0 9px #04060A, 0 30px 90px rgba(0, 0, 0, .6);
+  }
+  .notes { display: block; }
+}
+
+.banner {
+  flex: none;
+  text-align: center;
+  font-family: var(--font-data);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding: 10px 16px 0;
+}
+
+.view {
+  flex: 1;
+  overflow-y: auto;
+  padding-block: 4px 120px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  scrollbar-width: none;
+}
+.view::-webkit-scrollbar { display: none; }
+.view.fwd { animation: in-fwd .22s ease-out; }
+.view.back { animation: in-back .22s ease-out; }
+@keyframes in-fwd { from { transform: translateX(22px); opacity: .4; } }
+@keyframes in-back { from { transform: translateX(-22px); opacity: .4; } }
+
+.top { display: flex; align-items: center; justify-content: space-between; height: 54px; gap: 8px; }
+.top h2 { margin: 0; font-size: 17px; font-weight: 700; text-align: center; flex: 1; }
+.top .side { width: 88px; display: flex; gap: 2px; }
+.top .side.right { justify-content: flex-end; }
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: transparent;
+  display: grid; place-items: center; color: var(--fg);
+}
+.icon-btn:hover { background: var(--card); }
+.icon-btn svg { width: 22px; height: 22px; }
+.icon-btn.spin svg { animation: spin .7s ease-in-out; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.text-btn { border: 0; background: transparent; color: var(--muted); font-weight: 600; padding: 8px 4px; }
+.text-btn:hover { color: var(--fg); }
+.greeting { font-size: 17px; font-weight: 700; margin: 0; }
+
+.hero { padding: 18px 0 22px; }
+.label {
+  margin: 0 0 6px;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted);
+}
+.big {
+  margin: 0;
+  font-size: 44px; font-weight: 800; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.delta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pill {
+  display: inline-flex; align-items: center;
+  padding: 5px 10px; border-radius: 999px;
+  font-weight: 700; font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pill.gain { color: var(--gain); background: var(--gain-bg); }
+.pill.loss { color: var(--loss); background: var(--loss-bg); }
+.hint { color: var(--muted); font-size: 13px; }
+.sub { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+.sub b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.stamp { font-family: var(--font-data); font-size: 11px; color: var(--faint); margin-top: 6px; }
+
+.alloc { display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 2px; margin: 4px 0 10px; }
+.alloc span { display: block; height: 100%; }
+.alloc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.alloc-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+.section-title {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin: 28px 0 12px;
+  font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.list { display: grid; gap: 10px; }
+
+.coin {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; text-align: left;
+  padding: 16px; border: 0; border-radius: 20px;
+  background: var(--card);
+  transition: background .15s;
+}
+.coin:hover { background: var(--card-hi); }
+.glyph {
+  flex: none; width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 19px; font-weight: 700;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.coin-main, .coin-side { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.coin-main { flex: 1; }
+.coin-side { align-items: flex-end; text-align: right; }
+.coin-name { font-weight: 700; font-size: 16px; }
+.coin-qty { font-family: var(--font-data); font-size: 12px; color: var(--muted); }
+.coin-val { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.coin-delta { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gain-t { color: var(--gain); }
+.loss-t { color: var(--loss); }
+
+.stats {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--card); border-radius: 20px; overflow: hidden;
+  gap: 1px; border: 1px solid var(--card);
+}
+.stat { background: var(--card); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stats { background: var(--line); }
+.stat .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+.stat .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat .v.mono { font-family: var(--font-data); font-weight: 500; font-size: 15px; }
+
+.row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; text-align: left;
+  padding: 14px 4px; border: 0; background: transparent;
+  border-bottom: 1px solid var(--line);
+}
+.row:last-child { border-bottom: 0; }
+.row:hover .row-main b { text-decoration: underline; text-underline-offset: 3px; }
+.row-main, .row-side { display: flex; flex-direction: column; gap: 3px; }
+.row-side { align-items: flex-end; }
+.row b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.row small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.row small.mono { font-family: var(--font-data); }
+.empty { color: var(--muted); padding: 18px 4px; }
+
+.fab {
+  position: absolute;
+  right: calc(20px + env(safe-area-inset-right, 0px));
+  bottom: 26px;
+  height: 56px; padding: 0 22px 0 18px;
+  border: 0; border-radius: 28px;
+  background: var(--fg); color: var(--surface);
+  font-weight: 800; font-size: 16px;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.fab svg { width: 20px; height: 20px; }
+.fab:hover { background: #fff; }
+
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card); padding: 5px; border-radius: 16px; margin: 8px 0 22px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 4px; border-radius: 12px;
+  font-weight: 700; color: var(--muted); cursor: pointer;
+}
+.seg label span { color: var(--c); }
+.seg input:checked + label { background: var(--card-hi); color: var(--fg); }
+.seg input:focus-visible + label { outline: 2px solid var(--eth); }
+
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field label em { font-style: normal; color: var(--faint); font-weight: 500; }
+.input-wrap { position: relative; }
+.field input {
+  width: 100%; box-sizing: border-box;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 56px 14px 16px;
+  font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.field input[type="date"] { padding-right: 16px; }
+.field input:focus { outline: none; border-color: var(--eth); }
+.unit { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; font-family: var(--font-data); font-size: 13px; }
+.computed {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 16px; border-radius: 14px;
+  border: 1px dashed var(--line);
+  margin: 6px 0 8px;
+}
+.computed .k { font-size: 13px; color: var(--muted); font-weight: 600; }
+.computed .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.computed .v.wait { color: var(--faint); font-weight: 500; font-size: 13px; }
+.error { color: var(--loss); font-size: 13px; min-height: 18px; margin: 4px 0 8px; }
+.primary {
+  width: 100%; height: 54px; border: 0; border-radius: 16px;
+  background: var(--fg); color: var(--surface);
+  font-weight: 800; font-size: 16px;
+}
+.primary:hover { background: #fff; }
+.danger { width: 100%; margin-top: 12px; height: 48px; border: 0; border-radius: 16px; background: transparent; color: var(--loss); font-weight: 700; }
+.danger:hover { background: var(--loss-bg); }
+.confirm { margin-top: 12px; padding: 14px; border-radius: 16px; background: var(--loss-bg); display: grid; gap: 10px; }
+.confirm p { margin: 0; font-size: 14px; }
+.confirm .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.confirm button { height: 44px; border-radius: 12px; border: 0; font-weight: 700; }
+.confirm .yes { background: var(--loss); color: var(--surface); }
+.confirm .no { background: var(--card); }
+.confirm.neutral { background: var(--card); }
+.confirm.neutral .yes { background: var(--fg); color: var(--surface); }
+.confirm.neutral .no { background: var(--card-hi); }
+
+.group { background: var(--card); border-radius: 18px; padding: 0 16px; }
+.setting {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; text-align: left; padding: 15px 0;
+  border: 0; border-bottom: 1px solid var(--line); background: transparent;
+  font-weight: 600;
+}
+.setting:last-child { border-bottom: 0; }
+.setting span:last-child { color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.setting svg { width: 16px; height: 16px; }
+.footnote { color: var(--muted); font-size: 13px; margin: 14px 4px 0; line-height: 1.5; }
+
+.toast {
+  position: absolute; left: 50%; bottom: 100px;
+  transform: translate(-50%, 12px);
+  background: var(--card-hi); color: var(--fg);
+  padding: 11px 16px; border-radius: 12px;
+  font-size: 14px; font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  width: max-content; max-width: calc(100% - 40px);
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.fwd, .view.back, .icon-btn.spin svg { animation: none; }
+  .toast, .coin { transition: none; }
+}
+</style>
+
+<div class="stage">
+  <div class="device" id="device">
+    <div class="banner">Maquette · données d'exemple</div>
+    <div id="view" class="view"></div>
+    <button class="fab" id="fab" data-action="add" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Achat
+    </button>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <aside class="notes">
+    <h1>Maquette v0.2</h1>
+    <p>L'appli telle qu'elle apparaîtra sur ton iPhone. Tout est cliquable et les chiffres se recalculent.</p>
+    <ul>
+      <li>Touche une <strong>crypto</strong> pour voir son détail.</li>
+      <li><strong>+ Achat</strong> ajoute un achat.</li>
+      <li>Touche un <strong>achat</strong> pour le modifier ou le supprimer.</li>
+      <li>L'<strong>engrenage</strong> ouvre les réglages.</li>
+    </ul>
+    <p>Les montants sont des exemples, pas tes données. Rien n'est enregistré : recharger la page remet la maquette à zéro.</p>
+  </aside>
+</div>
+
+<script>
+(function () {
+  const COINS = {
+    BTC: { name: 'Bitcoin', glyph: '₿', color: 'var(--btc)', dec: 5, price: 71400 },
+    ETH: { name: 'Ether', glyph: 'Ξ', color: 'var(--eth)', dec: 4, price: 1962 },
+    SOL: { name: 'Solana', glyph: '◎', color: 'var(--sol)', dec: 3, price: 141.2 }
+  };
+  const ORDER = ['BTC', 'ETH', 'SOL'];
+
+  let nextId = 100;
+  let achats = [
+    { id: 1, coin: 'BTC', date: '2026-01-12', montant: 1000, qty: 0.01370 },
+    { id: 2, coin: 'BTC', date: '2026-04-14', montant: 800, qty: 0.01168 },
+    { id: 3, coin: 'BTC', date: '2026-08-18', montant: 1200, qty: 0.01705 },
+    { id: 4, coin: 'BTC', date: '2026-10-15', montant: 500, qty: 0.00734 },
+    { id: 5, coin: 'BTC', date: '2026-11-15', montant: 500, qty: 0.00762 },
+    { id: 6, coin: 'ETH', date: '2026-01-12', montant: 600, qty: 0.2730 },
+    { id: 7, coin: 'ETH', date: '2026-08-18', montant: 700, qty: 0.3420 },
+    { id: 8, coin: 'ETH', date: '2026-11-15', montant: 300, qty: 0.1580 },
+    { id: 9, coin: 'SOL', date: '2026-08-18', montant: 300, qty: 2.250 }
+  ];
+  let priceStamp = new Date();
+
+  /* ---------- Formats français ---------- */
+  const fEur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+  const fEur0 = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const fPct = new Intl.NumberFormat('fr-FR', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fPct0 = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 });
+  const eur = v => fEur.format(v);
+  const price = v => (v >= 1000 ? fEur0.format(v) : fEur.format(v));
+  const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const sEur = v => sign(v) + fEur.format(Math.abs(v));
+  const sPct = v => sign(v) + fPct.format(Math.abs(v));
+  const qty = (c, v) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: COINS[c].dec, maximumFractionDigits: COINS[c].dec }).format(v) + ' ' + c;
+  const dateFr = iso => iso.split('-').reverse().join('/');
+  const pad = n => String(n).padStart(2, '0');
+  const todayIso = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+  const stampFr = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const num = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+  const tone = v => (v < 0 ? 'loss' : 'gain');
+
+  /* ---------- Calculs ---------- */
+  function stats(c) {
+    const list = achats.filter(a => a.coin === c);
+    const q = list.reduce((s, a) => s + a.qty, 0);
+    const inv = list.reduce((s, a) => s + a.montant, 0);
+    const val = q * COINS[c].price;
+    const pv = val - inv;
+    return { list, q, inv, val, pv, pct: inv ? pv / inv : 0, pru: q ? inv / q : 0 };
+  }
+  function totals() {
+    const per = ORDER.map(c => ({ c, ...stats(c) }));
+    const inv = per.reduce((s, x) => s + x.inv, 0);
+    const val = per.reduce((s, x) => s + x.val, 0);
+    return { per, inv, val, pv: val - inv, pct: inv ? (val - inv) / inv : 0 };
+  }
+
+  /* ---------- Icônes ---------- */
+  const ic = {
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+  };
+
+  /* ---------- Écrans ---------- */
+  function home() {
+    const t = totals();
+    const alloc = t.per.filter(x => x.val > 0);
+    return `
+      <div class="top">
+        <p class="greeting">Mon portefeuille</p>
+        <div class="side right">
+          <button class="icon-btn" data-action="refresh" aria-label="Actualiser les prix" type="button">${ic.refresh}</button>
+          <button class="icon-btn" data-action="settings" aria-label="Réglages" type="button">${ic.gear}</button>
+        </div>
+      </div>
+      <section class="hero">
+        <p class="label">Valeur actuelle</p>
+        <p class="big">${eur(t.val)}</p>
+        <div class="delta-row">
+          <span class="pill ${tone(t.pv)}">${sEur(t.pv)} · ${sPct(t.pct)}</span>
+        </div>
+        <p class="sub">Total investi <b>${eur(t.inv)}</b></p>
+        <p class="stamp">Prix du ${stampFr(priceStamp)}</p>
+      </section>
+      ${t.val > 0 ? `
+      <div class="alloc" aria-hidden="true">${alloc.map(x => `<span style="width:${(x.val / t.val * 100).toFixed(2)}%;background:${COINS[x.c].color}"></span>`).join('')}</div>
+      <div class="alloc-legend">${alloc.map(x => `<span><i style="background:${COINS[x.c].color}"></i>${x.c} ${fPct0.format(x.val / t.val)}</span>`).join('')}</div>` : ''}
+      <div class="section-title"><span>Mes cryptos</span></div>
+      <div class="list">
+        ${t.per.map(x => `
+          <button class="coin" data-action="open" data-coin="${x.c}" type="button">
+            <span class="glyph" style="--c:${COINS[x.c].color}">${COINS[x.c].glyph}</span>
+            <span class="coin-main">
+              <span class="coin-name">${COINS[x.c].name}</span>
+              <span class="coin-qty">${qty(x.c, x.q)}</span>
+            </span>
+            <span class="coin-side">
+              <span class="coin-val">${eur(x.val)}</span>
+              ${x.inv ? `<span class="coin-delta ${tone(x.pv)}-t">${sEur(x.pv)} (${sPct(x.pct)})</span>` : '<span class="coin-delta hint">Aucun achat</span>'}
+            </span>
+          </button>`).join('')}
+      </div>`;
+  }
+
+  function detail(s) {
+    const c = s.coin, k = COINS[c], x = stats(c);
+    const list = x.list.slice().sort((a, b) => b.date.localeCompare(a.date));
+    return `
+      <div class="top">
+        <div class="side"><button class="icon-btn" data-action="back" aria-label="Retour" type="button">${ic.back}</button></div>
+        <h2>${k.name}</h2>
+        <div class="side right"></div>
+      </div>
+      <section class="hero">
+        <p class="label">Valeur actuelle</p>
+        <p class="big">${eur(x.val)}</p>
+        ${x.inv ? `
+        <div class="delta-row">
+          <span class="pill ${tone(x.pv)}">${sEur(x.pv)} · ${sPct(x.pct)}</span>
+        </div>` : ''}
+      </section>
+      <div class="stats">
+        <div class="stat"><span class="k">Quantité détenue</span><span class="v mono">${qty(c, x.q)}</span></div>
+        <div class="stat"><span class="k">Total investi</span><span class="v">${eur(x.inv)}</span></div>
+        <div class="stat"><span class="k">Prix moyen d'achat</span><span class="v">${x.q ? price(x.pru) : 'Pas d\'achat'}</span></div>
+        <div class="stat"><span class="k">Prix du jour</span><span class="v">${price(k.price)}</span></div>
+      </div>
+      <div class="section-title"><span>Mes achats</span><span>${list.length}</span></div>
+      <div>
+        ${list.length ? list.map(a => `
+          <button class="row" data-action="edit" data-id="${a.id}" type="button">
+            <span class="row-main"><b>${dateFr(a.date)}</b><small>Payé ${price(a.montant / a.qty)} / ${c}</small></span>
+            <span class="row-side"><b>${eur(a.montant)}</b><small class="mono">+${qty(c, a.qty)}</small></span>
+          </button>`).join('') : '<p class="empty">Aucun achat pour l\'instant. Touche « Achat » pour en ajouter un.</p>'}
+      </div>`;
+  }
+
+  function form(s) {
+    const a = s.id ? achats.find(x => x.id === s.id) : null;
+    const coin = a ? a.coin : (s.coin || 'BTC');
+    const fr = v => String(v).replace('.', ',');
+    return `
+      <div class="top">
+        <div class="side"><button class="text-btn" data-action="back" type="button">Annuler</button></div>
+        <h2>${a ? 'Modifier l\'achat' : 'Nouvel achat'}</h2>
+        <div class="side right"></div>
+      </div>
+      <form id="buy" novalidate>
+        <div class="seg" role="radiogroup" aria-label="Crypto">
+          ${ORDER.map(c => `
+            <input type="radio" name="coin" id="coin-${c}" value="${c}" ${c === coin ? 'checked' : ''}>
+            <label for="coin-${c}" style="--c:${COINS[c].color}"><span>${COINS[c].glyph}</span>${c}</label>`).join('')}
+        </div>
+        <div class="field">
+          <label for="f-date">Date</label>
+          <input type="date" id="f-date" value="${a ? a.date : todayIso()}">
+        </div>
+        <div class="field">
+          <label for="f-montant">Montant payé <em>frais compris</em></label>
+          <div class="input-wrap">
+            <input id="f-montant" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${a ? fr(a.montant) : ''}">
+            <span class="unit">€</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-qty">Quantité reçue <em>affichée par ta plateforme</em></label>
+          <div class="input-wrap">
+            <input id="f-qty" inputmode="decimal" autocomplete="off" placeholder="0,000" value="${a ? fr(a.qty) : ''}">
+            <span class="unit" id="f-unit">${coin}</span>
+          </div>
+        </div>
+        <div class="computed">
+          <span class="k">Prix d'achat effectif</span>
+          <span class="v" id="f-price"></span>
+        </div>
+        <p class="error" id="f-error" role="alert"></p>
+        <div id="save-zone"><button class="primary" type="submit">Enregistrer</button></div>
+        ${a ? `
+          <div id="del-zone">
+            <button class="danger" type="button" data-action="ask-delete">Supprimer cet achat</button>
+          </div>` : ''}
+      </form>`;
+  }
+
+  function settings() {
+    return `
+      <div class="top">
+        <div class="side"><button class="icon-btn" data-action="back" aria-label="Retour" type="button">${ic.back}</button></div>
+        <h2>Réglages</h2>
+        <div class="side right"></div>
+      </div>
+      <div class="section-title"><span>Sauvegarde</span></div>
+      <div class="group">
+        <button class="setting" data-action="soon" data-msg="Dans la vraie appli : télécharge un fichier de sauvegarde" type="button"><span>Exporter mes données</span><span>${ic.chev}</span></button>
+        <button class="setting" data-action="soon" data-msg="Dans la vraie appli : recharge un fichier de sauvegarde" type="button"><span>Importer un fichier</span><span>${ic.chev}</span></button>
+      </div>
+      <p class="footnote">Tes achats restent sur cet appareil. Exporte-les de temps en temps pour garder une copie.</p>
+      <div class="section-title"><span>Infos</span></div>
+      <div class="group">
+        <div class="setting"><span>Source des prix</span><span>CoinGecko</span></div>
+        <div class="setting"><span>Devise</span><span>Euro (€)</span></div>
+        <div class="setting"><span>Version</span><span>Maquette 0.2</span></div>
+      </div>`;
+  }
+
+  const SCREENS = { home, detail, form, settings };
+
+  /* ---------- Navigation ---------- */
+  const view = document.getElementById('view');
+  const fab = document.getElementById('fab');
+  const toastEl = document.getElementById('toast');
+  let stack = [{ name: 'home' }];
+  const current = () => stack[stack.length - 1];
+
+  function render(dir) {
+    const s = current();
+    view.innerHTML = SCREENS[s.name](s);
+    view.scrollTop = 0;
+    view.classList.remove('fwd', 'back');
+    if (dir) { void view.offsetWidth; view.classList.add(dir); }
+    fab.hidden = !(s.name === 'home' || s.name === 'detail');
+    if (s.name === 'form') updatePrice();
+  }
+  function go(s) { stack.push(s); render('fwd'); }
+  function back() { if (stack.length > 1) { stack.pop(); render('back'); } }
+
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+  }
+
+  /* ---------- Formulaire ---------- */
+  function selectedCoin() { const r = view.querySelector('input[name="coin"]:checked'); return r ? r.value : 'BTC'; }
+  function updatePrice() {
+    const out = document.getElementById('f-price');
+    if (!out) return;
+    const m = num(document.getElementById('f-montant').value);
+    const q = num(document.getElementById('f-qty').value);
+    if (m > 0 && q > 0) {
+      out.className = 'v';
+      out.textContent = price(m / q) + ' / ' + selectedCoin();
+    } else {
+      out.className = 'v wait';
+      out.textContent = 'Calculé automatiquement';
+    }
+  }
+  function save(confirmed) {
+    const s = current();
+    const coin = selectedCoin();
+    const date = document.getElementById('f-date').value;
+    const m = num(document.getElementById('f-montant').value);
+    const q = num(document.getElementById('f-qty').value);
+    const err = document.getElementById('f-error');
+    if (!date) { err.textContent = 'Choisis la date de l\'achat.'; return; }
+    if (!(m > 0) || !(q > 0)) { err.textContent = 'Indique un montant et une quantité supérieurs à 0.'; return; }
+    if (s.id && !confirmed) {
+      document.getElementById('save-zone').innerHTML = `
+        <div class="confirm neutral">
+          <p>Enregistrer les modifications de cet achat ?</p>
+          <div class="btns">
+            <button class="no" type="button" data-action="cancel-save">Annuler</button>
+            <button class="yes" type="button" data-action="confirm-save">Confirmer</button>
+          </div>
+        </div>`;
+      return;
+    }
+    if (s.id) {
+      const a = achats.find(x => x.id === s.id);
+      Object.assign(a, { coin, date, montant: m, qty: q });
+    } else {
+      achats.push({ id: nextId++, coin, date, montant: m, qty: q });
+    }
+    stack = [{ name: 'home' }, { name: 'detail', coin }];
+    render('back');
+    toast(s.id ? 'Achat modifié' : 'Achat enregistré');
+  }
+
+  /* ---------- Événements ---------- */
+  document.getElementById('device').addEventListener('click', e => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const s = current();
+    switch (el.dataset.action) {
+      case 'open': go({ name: 'detail', coin: el.dataset.coin }); break;
+      case 'back': back(); break;
+      case 'settings': go({ name: 'settings' }); break;
+      case 'add': go({ name: 'form', coin: s.name === 'detail' ? s.coin : 'BTC' }); break;
+      case 'edit': go({ name: 'form', id: Number(el.dataset.id) }); break;
+      case 'soon': toast(el.dataset.msg); break;
+      case 'refresh':
+        el.classList.remove('spin'); void el.offsetWidth; el.classList.add('spin');
+        priceStamp = new Date();
+        setTimeout(() => { render(); toast('Prix mis à jour (exemple)'); }, 650);
+        break;
+      case 'ask-delete':
+        document.getElementById('del-zone').innerHTML = `
+          <div class="confirm">
+            <p>Supprimer définitivement cet achat ?</p>
+            <div class="btns">
+              <button class="no" type="button" data-action="cancel-delete">Annuler</button>
+              <button class="yes" type="button" data-action="confirm-delete">Supprimer</button>
+            </div>
+          </div>`;
+        break;
+      case 'confirm-save': save(true); break;
+      case 'cancel-save':
+        document.getElementById('save-zone').innerHTML = '<button class="primary" type="submit">Enregistrer</button>';
+        break;
+      case 'cancel-delete':
+        document.getElementById('del-zone').innerHTML = '<button class="danger" type="button" data-action="ask-delete">Supprimer cet achat</button>';
+        break;
+      case 'confirm-delete': {
+        const a = achats.find(x => x.id === s.id);
+        achats = achats.filter(x => x.id !== s.id);
+        stack = [{ name: 'home' }, { name: 'detail', coin: a.coin }];
+        render('back');
+        toast('Achat supprimé');
+        break;
+      }
+    }
+  });
+  view.addEventListener('input', e => {
+    if (current().name !== 'form') return;
+    if (e.target.name === 'coin') document.getElementById('f-unit').textContent = selectedCoin();
+    document.getElementById('f-error').textContent = '';
+    updatePrice();
+  });
+  view.addEventListener('change', e => {
+    if (e.target.name === 'coin') { document.getElementById('f-unit').textContent = selectedCoin(); updatePrice(); }
+  });
+  view.addEventListener('submit', e => { e.preventDefault(); save(); });
+
+  render();
+})();
+</script>

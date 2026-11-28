@@ -1,0 +1,11 @@
+{
+  "name": "suivi-crypto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Appli perso de suivi crypto (PWA)",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory app",
+    "test": "node --test"
+  }
+}

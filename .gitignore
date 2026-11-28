@@ -1,0 +1,11 @@
+# Mes vrais achats : ne doivent JAMAIS partir sur GitHub (le dépôt est public)
+Crypto_Simple.xlsx
+historique-excel.json
+*.xlsx
+suivi-crypto-*.json
+
+# Fichiers système et réglages locaux
+.DS_Store
+.claude/settings.local.json
+node_modules/
+__pycache__/
