@@ -5,7 +5,7 @@
 // (donc tes mises à jour arrivent tout de suite), et on retombe sur la copie
 // gardée de côté si le réseau ne répond pas en 3 secondes.
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE = `suivi-crypto-${VERSION}`;
 const FICHIERS = [
   './',
@@ -15,6 +15,8 @@ const FICHIERS = [
   './js/calculs.js',
   './js/stockage.js',
   './js/prix.js',
+  './js/fusion.js',
+  './js/github.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -45,8 +47,8 @@ self.addEventListener('fetch', (e) => {
   } else if (POLICES.includes(url.hostname)) {
     e.respondWith(copieDabord(e.request));
   }
-  // Tout le reste (dont les prix CoinGecko) passe sans intervention :
-  // l'appli garde elle-même les derniers prix connus.
+  // Tout le reste (prix CoinGecko, synchro GitHub) passe sans intervention :
+  // l'appli garde elle-même les derniers prix connus et ses achats.
 });
 
 async function reseauDabord(requete) {

@@ -248,6 +248,11 @@ button, label { cursor: pointer; touch-action: manipulation; }
 .reglage:last-child { border-bottom: 0; }
 .reglage > span:last-child { color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 4px; }
 .reglage svg { width: 16px; height: 16px; }
+.groupe.espace { padding: 16px; }
+.groupe .champ input { background: var(--surface); }
+.champ input.compact { font-size: 16px; font-weight: 500; padding-right: 16px; min-height: 48px; font-family: var(--font-data); }
+.texte { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.principal:disabled { opacity: .6; cursor: wait; }
 .fichier-cache { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .note-bas { color: var(--muted); font-size: 13px; margin: 14px 4px 0; line-height: 1.5; }
 

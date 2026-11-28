@@ -14,12 +14,14 @@ Crypto/
 │   ├── css/style.css            Le look : couleurs, polices, mise en page
 │   ├── js/app.js                Les écrans, la navigation, les clics
 │   ├── js/calculs.js            Les calculs (PRU, plus-value...) et les formats français
-│   ├── js/stockage.js           L'enregistrement des achats sur l'appareil (+ export / import)
+│   ├── js/stockage.js           L'enregistrement des achats (appareil + synchro, export / import)
+│   ├── js/fusion.js             Les règles de fusion entre deux appareils
+│   ├── js/github.js             La lecture / écriture des achats dans le dépôt privé
 │   ├── js/prix.js               La récupération des prix du jour (CoinGecko)
 │   ├── manifest.webmanifest     La fiche d'identité de l'appli : nom, icône, couleurs
 │   ├── sw.js                    Le service worker : ouverture même sans réseau
 │   └── icons/                   Les icônes
-├── tests/calculs.test.js        Vérifications automatiques des calculs
+├── tests/                       Vérifications automatiques (calculs, fusion)
 ├── outils/
 │   ├── creer_icones.py          Redessine les icônes
 │   └── excel_vers_sauvegarde.py Convertit Crypto_Simple.xlsx en fichier importable
@@ -62,6 +64,13 @@ Les quantités de l'Excel sont recalculées (montant ÷ prix), donc approximativ
 - Code : https://github.com/Jylno/suivi-crypto (dépôt public, sans aucun fichier privé)
 
 Ce dossier est réglé pour utiliser **le compte GitHub perso (Jylno) uniquement ici** : identité des commits et connexion pour les envois sont définies dans la config locale du dépôt (`git config --local --list` pour les voir). Le compte par défaut du Mac reste celui de ClaudIn.
+
+## Synchronisation entre appareils
+
+- Les achats sont enregistrés dans le dépôt **privé** https://github.com/Jylno/suivi-crypto-donnees (fichier `achats.json`). Chaque sauvegarde y est un commit : l'historique permet de revenir à n'importe quelle version.
+- Chaque appareil garde une copie locale. Il envoie ses changements tout de suite, et récupère ceux des autres à l'ouverture et au retour sur l'appli.
+- Règle de fusion : pour un même achat, la modification la plus récente gagne ; une suppression gagne si elle est plus récente que la dernière modification.
+- Connexion : une clé d'accès GitHub (fine-grained token) limitée au dépôt `suivi-crypto-donnees`, permission « Contents : Read and write » uniquement, collée une fois par appareil dans Réglages > Synchronisation. Elle se révoque sur https://github.com/settings/personal-access-tokens.
 
 ## Publier une nouvelle version
 

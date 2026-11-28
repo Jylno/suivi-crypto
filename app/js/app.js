@@ -6,10 +6,14 @@ import {
   euros, prixUnitaire, eurosSigne, pourcentSigne, pourcentRond, quantiteFr,
   dateFr, dateIsoDuJour, horodatage, lireNombre, nombreSaisie,
 } from './calculs.js';
-import { chargerAchats, enregistrerAchats, nouvelId, versFichier, depuisFichier } from './stockage.js';
+import {
+  chargerAchats, enregistrerAchats, nouvelId, versFichier, depuisFichier,
+  etatSynchro, connecterSynchro, deconnecterSynchro, synchroniser,
+} from './stockage.js';
 import { prixEnCache, actualiserPrix } from './prix.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
+const DEPOT_PAR_DEFAUT = 'Jylno/suivi-crypto-donnees';
 const COULEURS = { BTC: 'var(--btc)', ETH: 'var(--eth)', SOL: 'var(--sol)' };
 const UNE_MINUTE = 60 * 1000;
 
@@ -19,7 +23,19 @@ const etat = {
   prix: {},              // { BTC: 54259, ETH: 1503.6, SOL: 64.34 }
   datePrix: null,        // moment où ces prix ont été reçus
   statutPrix: 'chargement', // 'chargement' | 'ok' | 'erreur'
+  synchro: { statut: 'repos', erreur: null }, // statut : 'repos' | 'en-cours' | 'erreur'
 };
+
+const MESSAGES_SYNCHRO = {
+  'hors-ligne': 'Pas de connexion : tes changements partiront plus tard',
+  'cle-invalide': 'Clé refusée par GitHub (expirée ou révoquée)',
+  'depot-introuvable': 'Dépôt introuvable, ou la clé n\'y a pas accès',
+  droits: 'La clé n\'a pas le droit d\'écrire (permission « Contents »)',
+  conflit: 'Conflit avec l\'autre appareil, réessaie dans un instant',
+  'fichier-invalide': 'Le fichier en ligne est illisible',
+  inconnue: 'Erreur de synchronisation, réessaie plus tard',
+};
+const messageSynchro = (e) => MESSAGES_SYNCHRO[e?.code] || MESSAGES_SYNCHRO.inconnue;
 
 /* ---------- Petits outils ---------- */
 
@@ -45,7 +61,10 @@ function textePrix() {
   }
   let texte = `Prix du ${horodatage(datePrix)}`;
   if (statutPrix === 'erreur') texte += ' · hors ligne';
-  return { texte, alerte: statutPrix === 'erreur' };
+  const s = etatSynchro();
+  if (s.connecte && etat.synchro.statut === 'erreur') texte += ' · synchro en erreur';
+  else if (s.connecte && s.enAttente && etat.synchro.statut !== 'en-cours') texte += ' · synchro en attente';
+  return { texte, alerte: statutPrix === 'erreur' || (s.connecte && etat.synchro.statut === 'erreur') };
 }
 
 function barreHaut(titre, gauche = '', droite = '') {
@@ -290,6 +309,7 @@ async function supprimerAchat() {
 async function sauvegarder(avant) {
   try {
     await enregistrerAchats(etat.achats);
+    planifierSynchro();
     return true;
   } catch {
     etat.achats = avant;
@@ -317,7 +337,10 @@ function ecranReglages() {
     </div>
     <input class="fichier-cache" type="file" id="fichier-import" accept=".json,application/json">
     <div id="zone-import"></div>
-    <p class="note-bas">Tes achats restent sur cet appareil. Exporte-les de temps en temps pour garder une copie (dans Fichiers, iCloud Drive…).</p>
+    <p class="note-bas">Un export garde une copie de tes achats dans un fichier (dans Fichiers, iCloud Drive…).</p>
+
+    <h3 class="section-title">Synchronisation</h3>
+    ${blocSynchro()}
 
     <h3 class="section-title">Infos</h3>
     <div class="groupe">
@@ -325,6 +348,105 @@ function ecranReglages() {
       <div class="reglage"><span>Devise</span><span>Euro (€)</span></div>
       <div class="reglage"><span>Version</span><span>${VERSION}</span></div>
     </div>`;
+}
+
+function blocSynchro() {
+  const s = etatSynchro();
+  if (!s.connecte) {
+    return `
+      <div class="groupe espace">
+        <p class="texte">Retrouve les mêmes achats sur ton iPhone et ton Mac. Ils sont enregistrés dans ton dépôt GitHub privé.</p>
+        <form id="form-synchro" novalidate>
+          <div class="champ">
+            <label for="champ-depot">Dépôt</label>
+            <input id="champ-depot" class="compact" autocomplete="off" autocapitalize="off" spellcheck="false" value="${DEPOT_PAR_DEFAUT}">
+          </div>
+          <div class="champ">
+            <label for="champ-cle">Clé d'accès <em>commence par github_pat_</em></label>
+            <input id="champ-cle" class="compact" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+          </div>
+          <p class="erreur" id="erreur-synchro" role="alert"></p>
+          <button class="principal" id="bouton-connecter" type="submit">Activer la synchronisation</button>
+        </form>
+      </div>`;
+  }
+  return `
+    <div class="groupe">
+      <div class="reglage"><span>Dépôt</span><span>${echapper(s.depot)}</span></div>
+      <div class="reglage"><span>État</span><span id="statut-synchro">${htmlStatutSynchro()}</span></div>
+      <button class="reglage" data-action="synchroniser" type="button"><span>Synchroniser maintenant</span><span>${icones.chevron}</span></button>
+    </div>
+    <div id="zone-deconnexion"><button class="danger" type="button" data-action="demander-deconnexion">Désactiver sur cet appareil</button></div>
+    <p class="note-bas">Chaque changement est envoyé tout seul. Désactiver garde tes achats sur cet appareil, ils ne se synchronisent simplement plus.</p>`;
+}
+
+function htmlStatutSynchro() {
+  const s = etatSynchro();
+  if (etat.synchro.statut === 'en-cours') return 'Synchronisation…';
+  if (etat.synchro.statut === 'erreur') return `<span class="perte-t">${echapper(messageSynchro(etat.synchro.erreur))}</span>`;
+  if (s.enAttente) return 'Changements en attente';
+  if (s.derniere) return `À jour (${horodatage(s.derniere)})`;
+  return 'Jamais synchronisé';
+}
+
+async function connecter() {
+  const depot = document.getElementById('champ-depot').value.trim();
+  const jeton = document.getElementById('champ-cle').value.trim();
+  const erreur = document.getElementById('erreur-synchro');
+  const bouton = document.getElementById('bouton-connecter');
+  if (!depot || !jeton) return void (erreur.textContent = 'Indique le dépôt et colle ta clé d\'accès.');
+  erreur.textContent = '';
+  bouton.disabled = true;
+  bouton.textContent = 'Connexion…';
+  try {
+    const r = await connecterSynchro(depot, jeton);
+    etat.synchro = { statut: 'repos', erreur: null };
+    if (r) etat.achats = r.achats;
+    afficher();
+    toast('Synchronisation activée');
+  } catch (e) {
+    // Si la clé était bonne mais que la première synchro a échoué, la synchro reste activée
+    if (etatSynchro().connecte) {
+      etat.synchro = { statut: 'erreur', erreur: e };
+      afficher();
+    } else {
+      erreur.textContent = messageSynchro(e);
+      bouton.disabled = false;
+      bouton.textContent = 'Activer la synchronisation';
+    }
+  }
+}
+
+async function lancerSynchro(manuel = false) {
+  if (!etatSynchro().connecte) return;
+  etat.synchro = { statut: 'en-cours', erreur: null };
+  majStatutSynchro();
+  try {
+    const r = await synchroniser();
+    etat.synchro = { statut: 'repos', erreur: null };
+    if (r?.change) {
+      etat.achats = r.achats;
+      rafraichirSiUtile();
+    }
+    if (manuel) toast('Synchronisation terminée');
+  } catch (e) {
+    etat.synchro = { statut: 'erreur', erreur: e };
+    if (manuel) toast(messageSynchro(e));
+  }
+  majStatutSynchro();
+}
+
+let minuteurSynchro;
+function planifierSynchro() {
+  clearTimeout(minuteurSynchro);
+  minuteurSynchro = setTimeout(() => lancerSynchro(), 1200);
+}
+
+// Met à jour l'état affiché sans redessiner les écrans de saisie
+function majStatutSynchro() {
+  const el = document.getElementById('statut-synchro');
+  if (el) el.innerHTML = htmlStatutSynchro();
+  rafraichirSiUtile();
 }
 
 async function exporter() {
@@ -365,7 +487,7 @@ async function lireImport(fichier) {
   const m = importEnAttente.length;
   zone.innerHTML = `
     <div class="confirm">
-      <p>Remplacer tes ${n} achat${n > 1 ? 's' : ''} actuel${n > 1 ? 's' : ''} par les ${m} achat${m > 1 ? 's' : ''} du fichier ?</p>
+      <p>Remplacer tes ${n} achat${n > 1 ? 's' : ''} actuel${n > 1 ? 's' : ''} par les ${m} achat${m > 1 ? 's' : ''} du fichier ?${etatSynchro().connecte ? ' Le remplacement s\'appliquera aussi à tes autres appareils.' : ''}</p>
       <div class="btns">
         <button class="non" type="button" data-action="annuler-import">Annuler</button>
         <button class="oui" type="button" data-action="confirmer-import">Remplacer</button>
@@ -482,6 +604,26 @@ document.addEventListener('click', (e) => {
       importEnAttente = null;
       document.getElementById('zone-import').innerHTML = '';
       break;
+    case 'synchroniser': lancerSynchro(true); break;
+    case 'demander-deconnexion':
+      document.getElementById('zone-deconnexion').innerHTML = `
+        <div class="confirm">
+          <p>Désactiver la synchronisation sur cet appareil ? Tes achats restent sur l'appareil.</p>
+          <div class="btns">
+            <button class="non" type="button" data-action="annuler-deconnexion">Annuler</button>
+            <button class="oui" type="button" data-action="confirmer-deconnexion">Désactiver</button>
+          </div>
+        </div>`;
+      break;
+    case 'annuler-deconnexion':
+      document.getElementById('zone-deconnexion').innerHTML = '<button class="danger" type="button" data-action="demander-deconnexion">Désactiver sur cet appareil</button>';
+      break;
+    case 'confirmer-deconnexion':
+      deconnecterSynchro();
+      etat.synchro = { statut: 'repos', erreur: null };
+      afficher();
+      toast('Synchronisation désactivée sur cet appareil');
+      break;
   }
 });
 
@@ -499,14 +641,20 @@ vue.addEventListener('change', (e) => {
 });
 vue.addEventListener('submit', (e) => {
   e.preventDefault();
-  enregistrerFormulaire();
+  if (e.target.id === 'form-synchro') connecter();
+  else enregistrerFormulaire();
 });
 
-// Quand on revient sur l'appli après l'avoir quittée, on actualise si les prix ont plus d'une minute
+// Quand on revient sur l'appli après l'avoir quittée : on récupère les changements
+// de l'autre appareil, et on actualise les prix s'ils ont plus d'une minute
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
+  lancerSynchro();
   if (!etat.datePrix || Date.now() - etat.datePrix.getTime() > UNE_MINUTE) actualiser();
 });
+
+// Retour du réseau : on envoie ce qui attendait
+window.addEventListener('online', () => lancerSynchro());
 
 /* ---------- Démarrage ---------- */
 
@@ -519,6 +667,7 @@ async function demarrer() {
   }
   afficher();
   actualiser();
+  lancerSynchro();
 
   // Fonctionnement hors ligne et installation comme une appli
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
