@@ -4,7 +4,7 @@ La liste des changements à venir pour l'appli. On coche quand c'est fait, en no
 
 ## À faire
 
-- [ ] Le bouton d'actualisation de l'accueil met aussi à jour les achats (synchro), pas seulement les prix
+- [x] Le bouton d’actualisation de l’accueil met aussi à jour les achats (synchro), pas seulement les prix (v1.2.0)
 
 ## Pour plus tard
 

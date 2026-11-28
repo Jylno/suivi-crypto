@@ -5,7 +5,7 @@
 // (donc tes mises à jour arrivent tout de suite), et on retombe sur la copie
 // gardée de côté si le réseau ne répond pas en 3 secondes.
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = `suivi-crypto-${VERSION}`;
 const FICHIERS = [
   './',

@@ -12,7 +12,7 @@ import {
 } from './stockage.js';
 import { prixEnCache, actualiserPrix } from './prix.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DEPOT_PAR_DEFAUT = 'Jylno/suivi-crypto-donnees';
 const COULEURS = { BTC: 'var(--btc)', ETH: 'var(--eth)', SOL: 'var(--sol)' };
 const UNE_MINUTE = 60 * 1000;
@@ -89,7 +89,7 @@ function ecranAccueil() {
     <header class="top">
       <h1>Mon portefeuille</h1>
       <div class="cote droite">
-        <button class="icon-btn" data-action="actualiser" aria-label="Actualiser les prix" type="button">${icones.actualiser}</button>
+        <button class="icon-btn" data-action="actualiser" aria-label="Actualiser les prix et les achats" type="button">${icones.actualiser}</button>
         <button class="icon-btn" data-action="reglages" aria-label="Réglages" type="button">${icones.reglages}</button>
       </div>
     </header>
@@ -417,10 +417,12 @@ async function connecter() {
   }
 }
 
+// Lance une synchro. Renvoie true si elle a réussi, false sinon, null si la synchro n'est pas activée.
 async function lancerSynchro(manuel = false) {
-  if (!etatSynchro().connecte) return;
+  if (!etatSynchro().connecte) return null;
   etat.synchro = { statut: 'en-cours', erreur: null };
   majStatutSynchro();
+  let reussi = false;
   try {
     const r = await synchroniser();
     etat.synchro = { statut: 'repos', erreur: null };
@@ -428,12 +430,14 @@ async function lancerSynchro(manuel = false) {
       etat.achats = r.achats;
       rafraichirSiUtile();
     }
+    reussi = true;
     if (manuel) toast('Synchronisation terminée');
   } catch (e) {
     etat.synchro = { statut: 'erreur', erreur: e };
     if (manuel) toast(messageSynchro(e));
   }
   majStatutSynchro();
+  return reussi;
 }
 
 let minuteurSynchro;
@@ -546,9 +550,10 @@ function toast(message) {
 
 /* ---------- Prix ---------- */
 
+// Met les prix à jour. Renvoie true si c'est réussi, false sinon (null si déjà en cours).
 let actualisationEnCours = false;
-async function actualiser(manuel = false) {
-  if (actualisationEnCours) return;
+async function actualiser() {
+  if (actualisationEnCours) return null;
   actualisationEnCours = true;
   etat.statutPrix = 'chargement';
   rafraichirSiUtile();
@@ -557,14 +562,26 @@ async function actualiser(manuel = false) {
     etat.prix = r.prix;
     etat.datePrix = new Date(r.date);
     etat.statutPrix = 'ok';
-    if (manuel) toast('Prix à jour');
+    return true;
   } catch {
     etat.statutPrix = 'erreur';
-    if (manuel) toast(etat.datePrix ? 'Pas de connexion : derniers prix connus affichés' : 'Prix indisponibles : vérifie ta connexion');
+    return false;
   } finally {
     actualisationEnCours = false;
     rafraichirSiUtile();
   }
+}
+
+// Bouton d'actualisation de l'accueil : prix ET achats de l'autre appareil, en même temps
+async function toutActualiser() {
+  const [prixOk, synchroOk] = await Promise.all([actualiser(), lancerSynchro()]);
+  if (prixOk === null) return; // une actualisation était déjà en cours
+  const synchroActive = synchroOk !== null;
+  const horsLigne = etat.datePrix ? 'Pas de connexion : derniers prix connus affichés' : 'Prix indisponibles : vérifie ta connexion';
+  if (prixOk && synchroOk !== false) toast(synchroActive ? 'Prix et achats à jour' : 'Prix à jour');
+  else if (prixOk) toast(`Prix à jour, mais synchro impossible : ${messageSynchro(etat.synchro.erreur).toLowerCase()}`);
+  else if (synchroOk) toast('Achats à jour, mais prix indisponibles');
+  else toast(horsLigne);
 }
 
 /* ---------- Clics et saisies ---------- */
@@ -577,7 +594,7 @@ document.addEventListener('click', (e) => {
     case 'ouvrir': aller({ nom: 'detail', crypto: el.dataset.crypto }); break;
     case 'retour': revenir(); break;
     case 'reglages': aller({ nom: 'reglages' }); break;
-    case 'actualiser': actualiser(true); break;
+    case 'actualiser': toutActualiser(); break;
     case 'ajouter': aller({ nom: 'formulaire', crypto: ecran.nom === 'detail' ? ecran.crypto : 'BTC' }); break;
     case 'modifier': aller({ nom: 'formulaire', id: el.dataset.id }); break;
     case 'confirmer-modification': enregistrerFormulaire(true); break;
