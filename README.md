@@ -73,13 +73,12 @@ Ce dossier est réglé pour utiliser **le compte GitHub perso (Jylno) uniquement
 - Règle de fusion : pour un même achat, la modification la plus récente gagne ; une suppression gagne si elle est plus récente que la dernière modification.
 - Connexion : une clé d'accès GitHub (fine-grained token) limitée au dépôt `suivi-crypto-donnees`, permission « Contents : Read and write » uniquement, collée une fois par appareil dans Réglages > Synchronisation. Elle se révoque sur https://github.com/settings/personal-access-tokens.
 
-## Publier une nouvelle version
+## Façon de travailler
 
-1. Modifier les fichiers, puis changer `VERSION` dans `app/sw.js` et dans `app/js/app.js`.
-2. Enregistrer et envoyer :
-
-```bash
-git add -A && git commit -m "Ce qui a changé" && git push
-```
-
-GitHub vérifie alors les calculs (`npm test`) et republie `app/` tout seul en une minute environ (onglet Actions du dépôt). Si les tests échouent, rien n'est publié.
+- **Changement de l'appli** (tout ce qui touche `app/`, les tests ou la mise en ligne) : toujours sur **une branche**, puis une **pull request** (PR).
+  1. `git checkout -b nom-du-changement` depuis `main` à jour.
+  2. Modifier, changer `VERSION` dans `app/sw.js` et `app/js/app.js`, cocher la ligne dans `IDEES.md`.
+  3. Enregistrer, envoyer la branche, ouvrir la PR. GitHub lance les tests sur la PR (rien n'est mis en ligne).
+  4. Relire la PR sur GitHub, puis cliquer sur **Merge** : c'est ce clic qui met l'appli en ligne (une minute environ, onglet Actions).
+- **Petit changement de documentation** (`IDEES.md`, README…) : directement sur `main`, ça ne change rien à l'appli en ligne.
+- Après une fusion, remettre l'ordinateur à jour : `git checkout main && git pull`.
