@@ -3,7 +3,7 @@
 Appli perso pour suivre mes cryptos (BTC, ETH, SOL) achetées sur le long terme : quantité détenue, total investi, prix moyen d'achat, valeur actuelle et plus-value.
 C'est une **appli web installable (PWA)** : elle s'ouvre dans un navigateur et s'installe sur l'écran d'accueil de l'iPhone ou dans le Dock du Mac.
 
-Le cahier des charges est dans [CADRAGE.md](CADRAGE.md).
+Le cahier des charges est dans [CADRAGE.md](CADRAGE.md), les améliorations à venir dans [IDEES.md](IDEES.md).
 
 ## Ce qu'il y a dans le dossier
 
@@ -28,6 +28,7 @@ Crypto/
 ├── historique-excel.json        Mon historique Excel, prêt à importer dans l'appli
 ├── maquette/                    La maquette cliquable (phase de design)
 ├── CADRAGE.md                   Le cahier des charges
+├── IDEES.md                     Les améliorations à venir (et celles déjà faites)
 └── package.json                 Les commandes du projet (npm start, npm test)
 ```
 
