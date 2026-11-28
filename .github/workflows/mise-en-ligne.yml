@@ -1,44 +1,49 @@
-# Mise en ligne automatique : à chaque envoi sur GitHub (branche main),
-# GitHub vérifie les calculs puis publie le dossier app/ sur GitHub Pages.
+# Vérifications et mise en ligne automatiques.
+# - Sur une pull request : GitHub vérifie seulement les calculs (rien n'est mis en ligne).
+# - Sur main (après la fusion d'une pull request) : vérification, puis mise en ligne du dossier app/.
 name: Mise en ligne
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  publier:
+  tests:
+    name: Vérifier les calculs
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+
+  publier:
+    name: Publier l'appli
+    needs: tests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Vérifier les calculs
-        run: npm test
-
-      - uses: actions/configure-pages@v5
-
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
       - name: Préparer le dossier app/
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: app
-
       - name: Publier
         id: deploiement
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
