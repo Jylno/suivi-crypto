@@ -87,7 +87,7 @@ L'Excel contient le montant et le prix, mais pas la quantité réellement reçue
 2. ~~Cadrage~~ (ce document)
 3. ~~Maquette visuelle~~ cliquable : voir `maquette/`
 4. ~~Code de la v1~~ dans `app/`, testée sur l'ordinateur (28/11/2026)
-5. **Mise en ligne** gratuite et installation sur l'iPhone et le Mac, plus import de l'historique Excel (le fichier `historique-excel.json` est prêt)
+5. ~~Mise en ligne~~ gratuite sur GitHub Pages : https://jylno.github.io/suivi-crypto/ (28/11/2026). Reste : installation sur l'iPhone et le Mac, plus import de l'historique Excel (`historique-excel.json`)
 6. **Synchro** entre appareils
 7. Ensuite, au choix : graphique, ventes, etc.
 

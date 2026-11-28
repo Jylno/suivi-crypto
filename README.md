@@ -56,6 +56,20 @@ npm test
 
 Les quantités de l'Excel sont recalculées (montant ÷ prix), donc approximatives : à corriger dans l'appli avec les quantités exactes de la plateforme.
 
+## En ligne
+
+- Appli : https://jylno.github.io/suivi-crypto/
+- Code : https://github.com/Jylno/suivi-crypto (dépôt public, sans aucun fichier privé)
+
+Ce dossier est réglé pour utiliser **le compte GitHub perso (Jylno) uniquement ici** : identité des commits et connexion pour les envois sont définies dans la config locale du dépôt (`git config --local --list` pour les voir). Le compte par défaut du Mac reste celui de ClaudIn.
+
 ## Publier une nouvelle version
 
-Quand l'appli sera en ligne : modifier les fichiers, changer `VERSION` dans `app/sw.js` et dans `app/js/app.js`, puis remettre en ligne le dossier `app/`.
+1. Modifier les fichiers, puis changer `VERSION` dans `app/sw.js` et dans `app/js/app.js`.
+2. Enregistrer et envoyer :
+
+```bash
+git add -A && git commit -m "Ce qui a changé" && git push
+```
+
+GitHub vérifie alors les calculs (`npm test`) et republie `app/` tout seul en une minute environ (onglet Actions du dépôt). Si les tests échouent, rien n'est publié.
